@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление пользователями Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container">
+            <span class="navbar-brand">
+                <i class="bi bi-people-fill"></i> Управление пользователями Pro
+            </span>
+            <span class="navbar-text" id="statsBadge">
+                <i class="bi bi-person"></i> Загрузка...
+            </span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Статистика -->
+        <div class="row mb-4" id="statsCards">
+            <div class="col-md-3 col-6">
+                <div class="card stat-card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Всего</h5>
+                        <h2 class="stat-number" id="totalUsers">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card stat-card text-center border-success">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Активные</h5>
+                        <h2 class="stat-number text-success" id="activeUsers">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card stat-card text-center border-danger">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Неактивные</h5>
+                        <h2 class="stat-number text-danger" id="inactiveUsers">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="card stat-card text-center border-info">
+                    <div class="card-body">
+                        <h5 class="card-title text-muted">Ср. возраст</h5>
+                        <h2 class="stat-number text-info" id="avgAge">0</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Поиск и фильтры -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="searchInput" placeholder="Поиск по имени, email или городу...">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="sortSelect">
+                            <option value="id_asc">По ID (возр.)</option>
+                            <option value="id_desc">По ID (убыв.)</option>
+                            <option value="name_asc">По имени (А-Я)</option>
+                            <option value="name_desc">По имени (Я-А)</option>
+                            <option value="age_asc">По возрасту (возр.)</option>
+                            <option value="age_desc">По возрасту (убыв.)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="activeOnly">
+                            <label class="form-check-label" for="activeOnly">
+                                Только активные
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-primary w-100" onclick="loadUsers()">
+                            <i class="bi bi-arrow-clockwise"></i> Обновить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма добавления -->
+        <div class="card mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Добавить пользователя</h5>
+            </div>
+            <div class="card-body">
+                <form id="userForm">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" id="userName" placeholder="Имя *" required>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="email" class="form-control" id="userEmail" placeholder="Email *" required>
+                        </div>
+                        <div class="col-md-2">
+                            <input type="tel" class="form-control" id="userPhone" placeholder="Телефон">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="number" class="form-control" id="userAge" placeholder="Возраст" min="0" max="150">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-plus-circle"></i> Добавить
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <input type="text" class="form-control" id="userCity" placeholder="Город">
+                        </div>
+                    </div>
+                </form>
+                <div id="message" class="mt-2"></div>
+            </div>
+        </div>
+
+        <!-- Таблица пользователей -->
+        <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-table"></i> Список пользователей</h5>
+                <span class="badge bg-primary" id="userCount">0</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Имя</th>
+                                <th>Email</th>
+                                <th>Телефон</th>
+                                <th>Возраст</th>
+                                <th>Город</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Загрузка...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно просмотра -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-circle"></i> 
+                        <span id="modalUserName">Пользователь</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong><i class="bi bi-hash"></i> ID:</strong> <span id="modalId"></span></p>
+                            <p><strong><i class="bi bi-envelope"></i> Email:</strong> <span id="modalEmail"></span></p>
+                            <p><strong><i class="bi bi-phone"></i> Телефон:</strong> <span id="modalPhone"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong><i class="bi bi-calendar3"></i> Возраст:</strong> <span id="modalAge"></span></p>
+                            <p><strong><i class="bi bi-geo-alt"></i> Город:</strong> <span id="modalCity"></span></p>
+                            <p><strong><i class="bi bi-clock"></i> Зарегистрирован:</strong> <span id="modalCreated"></span></p>
+                            <p><strong><i class="bi bi-toggle-on"></i> Статус:</strong> <span id="modalStatus"></span></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" onclick="toggleUserStatus()">
+                        <i class="bi bi-arrow-repeat"></i> Изменить статус
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="deleteCurrentUser()">
+                        <i class="bi bi-trash"></i> Удалить
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Редактировать пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" id="editId">
+                        <div class="mb-3">
+                            <label class="form-label">Имя</label>
+                            <input type="text" class="form-control" id="editName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" id="editEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Телефон</label>
+                            <input type="tel" class="form-control" id="editPhone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Возраст</label>
+                            <input type="number" class="form-control" id="editAge" min="0" max="150">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Город</label>
+                            <input type="text" class="form-control" id="editCity">
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="editActive">
+                            <label class="form-check-label" for="editActive">Активен</label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="updateUser()">
+                        <i class="bi bi-check-circle"></i> Сохранить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
